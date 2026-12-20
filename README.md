@@ -37,7 +37,7 @@ auto-score, and wickets/wides/no-balls always need an umpire, whatever the confi
 2. **Web**: `cd web && cp .env.example .env.local` (fill in the URL + anon key), `npm install`, `npm run dev`.
 3. **AI service** (optional until you want camera analysis):
    `cd ai-service && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt && uvicorn app.main:app --host 0.0.0.0 --port 8000`
-   then set `VITE_AI_WS_URL=ws://<host>:8000` in `web/.env.local`. Camera access on a phone needs HTTPS (or `localhost`).
+   then set `VITE_AI_WS_URL=ws://<host>:8000/ai` in `web/.env.local` (routes live under `ROUTE_PREFIX`, default `/ai`). Camera access on a phone needs HTTPS (or `localhost`).
 4. Sign up, add two teams with players, create a match, start an innings, and score. Open *AI Camera Studio* to attach a camera.
 
 ## Tests

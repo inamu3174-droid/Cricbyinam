@@ -11,6 +11,7 @@ class Settings:
     allowed_origins: list[str]
     default_fps: float
     max_frame_bytes: int
+    route_prefix: str
 
     @staticmethod
     def load() -> "Settings":
@@ -20,4 +21,5 @@ class Settings:
             allowed_origins=[o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()],
             default_fps=float(os.environ.get("DEFAULT_FPS", "15")),
             max_frame_bytes=int(os.environ.get("MAX_FRAME_BYTES", str(2_000_000))),
+            route_prefix=os.environ.get("ROUTE_PREFIX", "/ai").rstrip("/"),
         )

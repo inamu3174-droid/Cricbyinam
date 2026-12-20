@@ -5,7 +5,7 @@ NOTE: this module was written and syntax-checked but NOT executed in the authori
 fastapi/httpx were not installable there. Run `pytest` (pure-logic tests) and then smoke-test this layer
 with `uvicorn app.main:app` + `scripts/ws_smoke.py` in your own environment before relying on it.
 
-WebSocket protocol  (ws://host/ws/{match_id}?token=...)
+WebSocket protocol  (ws://host{ROUTE_PREFIX}/ws/{match_id}?token=...)  [default prefix /ai]
   client → server
     text   {"type":"config","fps":15,"calibration":{...}}      (any time)
     binary [8-byte big-endian uint64 source timestamp in ms][JPEG bytes]
@@ -27,7 +27,7 @@ from typing import Optional
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect, status
+from fastapi import APIRouter, FastAPI, WebSocket, WebSocketDisconnect, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import Settings
@@ -38,6 +38,9 @@ from .types import Calibration, Point
 
 settings = Settings.load()
 app = FastAPI(title="AI Cricket detection service", version="0.1.0")
+# Vercel preserves the public path prefix when a rewrite targets a service (/ai/health reaches this app as
+# /ai/health), so every route is mounted under ROUTE_PREFIX. Use ROUTE_PREFIX="" to serve at the root locally.
+router = APIRouter(prefix=settings.route_prefix)
 app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins, allow_methods=["*"], allow_headers=["*"])
 
 
@@ -69,12 +72,12 @@ def parse_calibration(raw: dict | None) -> Calibration:
     )
 
 
-@app.get("/health")
+@router.get("/health")
 def health():
     return {"ok": True, "backend": settings.detector_backend, "authRequired": bool(settings.service_token)}
 
 
-@app.get("/capabilities")
+@router.get("/capabilities")
 def capabilities():
     """Honest per-component status (validated / experimental / interface_only)."""
     return {"backend": settings.detector_backend, "components": capability_report()}
@@ -104,7 +107,7 @@ class LatestFrameSlot:
         return item
 
 
-@app.websocket("/ws/{match_id}")
+@router.websocket("/ws/{match_id}")
 async def stream(ws: WebSocket, match_id: str, token: Optional[str] = None):
     if not _authorised(token):
         await ws.close(code=status.WS_1008_POLICY_VIOLATION)
@@ -180,3 +183,6 @@ async def stream(ws: WebSocket, match_id: str, token: Optional[str] = None):
     finally:
         stop.set()
         task.cancel()
+
+
+app.include_router(router)
